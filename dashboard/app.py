@@ -25,7 +25,12 @@ config=meta["config"]
 pages=["Research overview","Historical replay","OPS · Daily P&L","Training","Data & protocol"]
 if (folder/"gate-review.csv").exists():
     pages.append("Strategy review")
-page=st.sidebar.radio("Workspace",pages)
+pages.append("Training loop hub")
+page=st.sidebar.radio("Workspace",pages,index=pages.index("Training loop hub") if st.query_params.get("workspace")=="training" else 0)
+if page=="Training loop hub":
+    from training_hub import show
+    show(HERE.parent)
+    st.stop()
 split=st.sidebar.selectbox("Evaluation partition",[s for s in ("validation","test") if (folder/f"{s}.csv").exists()])
 factor=st.sidebar.radio("Slippage multiplier",[1,2],format_func=lambda v:f"{v}×",horizontal=True)
 df=pd.read_csv(folder/f"{split}.csv")

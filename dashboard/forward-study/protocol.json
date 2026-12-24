@@ -1,0 +1,11 @@
+{
+  "strategy": "overnight_gate",
+  "seed": 29,
+  "checkpoint_sha256": "04280a307c2e629a894557c7fc264383417ece8c2a6e8ad6badd3298f9d9e3d9",
+  "reserved_start": "2026-01-02",
+  "reserved_end": "2026-06-30",
+  "feed": "iex",
+  "windows": "Greedy non-overlapping consecutive ten-session windows, all five instruments complete, same XNYS schedule and split-adjusted five-minute bars as round 3.",
+  "control": "Enumerate all alternative SPY entry schedules matching eligible slot, invested bar count, elapsed minutes, terminal marking and number of accepted blocks within each stratum. Equal weight per schedule. Start each window with 10000 dollars.",
+  "primary": "Median across windows of policy net return minus the window mean matched-control net return at original costs. Report doubled slippage, worst window and count of informative windows. No selection or retraining on these dates."
+}

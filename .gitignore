@@ -7,3 +7,6 @@ runs/*.json
 runs/*.sqlite3*
 
 runs/twse-history.csv
+
+artifacts/
+.pytest_cache/

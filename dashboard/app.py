@@ -1,152 +1,91 @@
 from pathlib import Path
 import json
-import sqlite3
 import sys
-from decimal import DecimalException
-from urllib.error import URLError
 
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from research.registry import REGISTRY
-from trading.archive import ARCHIVE
-from trading.events import disclosures
-from trading.paper import trade_ledger, expectancy
-from trading.feed import DB, capture, paper_report
-from trading.replay import replay, SOURCE
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE))
+from views import BASE, historical, label, operations
 
-st.set_page_config(page_title="Paper trading monitor", layout="wide")
-st.title("Paper trading monitor")
-ops, bot, mat, integration = st.tabs(["OPS · Trades & profit", "BOT · Data & events",
-                                      "MAT · Model", "INT · Validation"])
-with st.sidebar.expander("Project roadmap"):
-    st.markdown((ROOT / "docs/ROADMAP.md").read_text())
-report = ROOT / "runs/latest.json"
-source = st.sidebar.radio("Data source", ["TWSE paper account", "TWSE historical backtest", "Historical replay"])
-@st.fragment(run_every="30s")
-def watch_paper_ledger():
-    modified = DB.stat().st_mtime_ns if DB.exists() else None
-    previous = st.session_state.get("paper_revision", modified)
-    st.session_state["paper_revision"] = modified
-    if previous != modified:
-        st.rerun()
+st.set_page_config(page_title="Alpaca Research Desk",layout="wide")
+studies={p.parent.name:p.parent for p in sorted((HERE/"studies").glob("*/study.json"))}
+if not studies:
+    st.error("No published research results are available.")
+    st.stop()
+names={"original":"Five-minute allocation","short":"Lower-frequency exposure"}
+study=st.sidebar.selectbox("Study",sorted(studies,reverse=True),format_func=lambda s:names.get(s,s))
+folder=studies[study]
+meta=json.loads((folder/"study.json").read_text())
+config=meta["config"]
+page=st.sidebar.radio("Workspace",["Research overview","Historical replay","OPS · Daily P&L","Training","Data & protocol"])
+split=st.sidebar.selectbox("Evaluation partition",[s for s in ("validation","test") if (folder/f"{s}.csv").exists()])
+factor=st.sidebar.radio("Slippage multiplier",[1,2],format_func=lambda v:f"{v}×",horizontal=True)
+df=pd.read_csv(folder/f"{split}.csv")
+subset=df[df.factor==factor]
+st.sidebar.caption(f"Alpaca {meta['feed'].upper()} · 5-minute regular-session bars · $10,000 per portfolio")
+st.title("Alpaca Research Desk")
+st.caption(f"{names[study]}  /  {split.capitalize()}  /  {factor}× slippage")
 
-
-if source == "TWSE paper account":
-    watch_paper_ledger()
-    st.sidebar.caption("Taiwan Cement · TWSE 1101 · completed daily sessions")
-    if st.sidebar.button("Refresh market data"):
-        try:
-            st.sidebar.success(capture())
-        except (URLError, TimeoutError, ValueError, KeyError, DecimalException, OSError, sqlite3.Error) as err:
-            st.sidebar.error(f"Refresh failed: {err}")
-    run = paper_report()
-    if run is None:
-        st.info("Refresh market data to start the paper ledger.")
-        st.stop()
-elif source == "TWSE historical backtest":
-    if not ARCHIVE.exists():
-        st.info("Download the historical dataset with python -m trading.archive")
-        st.stop()
-    model_id = st.sidebar.selectbox("Replay model version", list(REGISTRY))
-    run = replay(ARCHIVE.read_bytes(), model_id=model_id)
-    run.update(mode="Retrospective daily bars", instrument="TWSE:1101", currency="NT$")
-    st.caption("Research replay · raw prices · assumes each close was available before the next open. Dividends and corporate actions are excluded.")
+if page=="Historical replay":
+    historical(folder,split,subset,meta,factor)
+elif page.startswith("OPS"):
+    operations(folder,split,subset,factor)
+elif page=="Training":
+    st.header("Learning curves")
+    training=pd.read_csv(folder/"training.csv")
+    bot=st.selectbox("Policy",config["bots"],format_func=label)
+    selected=training[training.bot==bot].copy()
+    selected["seed"]=selected.seed.astype(str)
+    for col,title in [("rolling_reward","Mean episode reward (log return)"),("loss","DQN training loss")]:
+        fig=px.line(selected.dropna(subset=[col]),x="step",y=col,color="seed",labels={"step":"Decision steps",col:title},title=title)
+        st.plotly_chart(fig,width="stretch")
+    st.subheader("Experiment log")
+    st.dataframe(pd.read_json(folder/"events.json"),hide_index=True)
+elif page=="Data & protocol":
+    st.header("Coverage and execution assumptions")
+    st.write(" · ".join(meta["symbols"]))
+    st.dataframe(pd.DataFrame(meta["splits"]).T[["start","end","sha256"]])
+    st.write("Completed bars supply signals. Backtrader fills at the next open with whole shares and marks remaining holdings at each close.")
+    st.table(pd.DataFrame([config["costs"]],index=["Basis points"]))
+    st.write("Each strategy must beat the highest-median validation baseline at standard and doubled slippage. Rank by median paired excess after taking the median seed within each window.")
+    if study=="short":
+        st.write("Every 65 minutes DQN chooses cash or one rule-selected long. Overnight gate allows SPY in the final session block. Liquidity migration selects the largest increase in dollar-volume share. Auction pressure selects the strongest volume-weighted close location within the bar range.")
+        st.caption("The second study reuses validation dates explored in the first study. Its validation is exploratory.")
+    st.subheader("Sessions excluded for incomplete bars")
+    st.dataframe(pd.DataFrame(meta["gaps"].items(),columns=["Session","Missing timestamps"]),hide_index=True)
+    st.caption("A missing symbol at a scheduled timestamp excludes the entire session. Only consecutive complete sessions form windows.")
 else:
-    run = json.loads(report.read_text()) if report.exists() else replay(SOURCE.read_bytes())
-df = pd.DataFrame(run["sessions"]).set_index("date")
-last = df.iloc[-1]
-pnl = last.equity - run["initial_cash"]
-with ops:
-    st.subheader("Account performance")
-    st.caption(f"{run.get('instrument', 'Synthetic demo')} · {df.index[0]} through {df.index[-1]}")
-    columns = st.columns(4)
-    for col, label, value in zip(columns, ["Ending equity", "Gross P&L", "Costs", "Net P&L"],
-                                 [last.equity, pnl + df.cost.sum(), df.cost.sum(), pnl]):
-        col.metric(label, f"{run.get('currency', '$')}{value:,.2f}")
-    st.line_chart(df[["equity"]])
-    st.caption("Open holdings are marked at the last close. Each unit traded incurs one cent each for fees and price friction.")
-with bot:
-    st.subheader("Issuer announcements")
-    if st.button("Check Taiwan Cement disclosures"):
-        try:
-            st.session_state["events"] = disclosures()
-        except (OSError, ValueError, KeyError) as err:
-            st.error(f"Disclosure refresh failed: {err}")
-    if "events" in st.session_state:
-        checked, events = st.session_state["events"]
-        st.caption(f"Daily TWSE feed checked {checked}. Current context only.")
-        if events:
-            st.dataframe(events)
-        else:
-            st.info("No Taiwan Cement disclosures in the latest daily response.")
-    st.subheader(run["mode"])
-    st.write("Instrument", run.get("instrument", "Synthetic demo"))
-    if "calendar_sha256" in run:
-        st.write("Snapshot cutoff", run["as_of"])
-        st.caption("Session calendar SHA-256")
-        st.code(run["calendar_sha256"])
-    st.write(f"{len(df)} sessions · {df.index[0]} through {df.index[-1]}")
-    st.line_chart(df[["open", "close"]])
-    st.dataframe(df[["open", "close"]])
-    st.caption("Journal SHA-256" if source == "TWSE paper account" else "Dataset SHA-256")
-    st.code(run["data_sha256"])
-with mat:
-    st.subheader(run["model"])
-    if "model_registry" in run:
-        spec = run["model_registry"]
-        st.write(f"Paper placeholder · {spec['target']} · {spec['window']}-session window")
-        st.write(f"Decision rule: {spec['decision']}. A positive forecast targets one unit at the next eligible open. Warm-up targets zero.")
+    st.header("Strategy evidence")
+    windows=subset.groupby(["bot","window"]).net.median().unstack("bot")
+    baseline=windows[list(BASE)].median().idxmax()
+    finalists=meta["selection"]["finalists"]
+    cols=st.columns(4)
+    for c,k,v in zip(cols,["RL strategies","Independent windows","Seeds per training strategy","Validation finalists"],
+                     [len(config["bots"]),len(windows),len(config["seeds"]),len(finalists)]):
+        c.metric(k,v)
+    if finalists:
+        st.write("Frozen finalists: "+", ".join(label(f["bot"]) for f in finalists))
     else:
-        st.write("Last close minus prior close is the baseline score. A positive score targets one simulated unit at the following open.")
-    st.dataframe(df[["close", "score", "next_target"]])
-    st.caption("New runs record the prediction and decision versions in their downloadable report.")
-with ops:
-    st.subheader("Profit by trade")
-    trades = trade_ledger(run["sessions"])
-    ev_window = st.radio("Expectancy sample", ["All closed trades", "Last 20 closed trades"], horizontal=True)
-    ev = expectancy(trades, 20 if ev_window.startswith("Last") else None)
-    unit = run.get("currency", "$")
-    st.metric("Observed net EV per closed trade",
-              f"{unit}{ev['mean']:+,.2f}" if ev['count'] else "Awaiting closed trades")
-    st.caption(f"{run['model']} · {ev['count']} closed · {ev['wins']} wins · {ev['losses']} losses · {ev['flat']} flat. Mean realized P&L after both fills’ costs; updates with this run and sample.")
-    if trades:
-        table = pd.DataFrame(trades)
-        realized = table.loc[table.Status.eq("Closed"), "Net P&L"].sum()
-        unrealized = table.loc[table.Status.eq("Open"), "Net P&L"].sum()
-        left, right = st.columns(2)
-        left.metric("Closed trades · realized", f"{realized:+,.2f}")
-        right.metric("Open position · marked P&L", f"{unrealized:+,.2f}")
-        st.caption("One unit per trade. Closed trades include entry and exit costs. Open positions use the latest close and costs incurred so far.")
-        st.dataframe(table.iloc[::-1], hide_index=True)
-    else:
-        st.info("No simulated fills yet. Realized and open-position P&L are both zero.")
-    with st.expander("Orders, holdings and cash"):
-        st.dataframe(df[["quantity", "status", "cost", "units", "cash"]])
-with ops:
-    st.subheader("Risk")
-    st.metric("Maximum drawdown", f"{df.drawdown_pct.max():.2f}%")
-    st.line_chart(df[["drawdown_pct"]])
-    st.write("Policy limits exposure to one long unit. The simulator rejects unaffordable entries.")
-with ops:
-    st.write("Latest recorded session", df.index[-1])
-    with st.expander("Session audit log"):
-        st.dataframe(df)
-    st.download_button("Download run record", json.dumps(run, indent=2), "replay.json")
-with integration:
-    st.subheader("Forecast direction at the next session")
-    change = (df.close - df.open).shift(-1)
-    scored = change.notna() & df.score.ne(0) & change.ne(0)
-    timely = ~df.status.shift(-1).fillna("").str.startswith("skipped:")
-    scored &= timely
-    count = int(scored.sum())
-    accuracy = ((df.score[scored] > 0) == (change[scored] > 0)).mean()
-    st.metric("Directional accuracy", f"{accuracy:.1%}" if count else "Unavailable")
-    st.caption(f"{count} scored forecasts. Compares the signal with the following open-to-close move. Zero signals, flat outcomes, late or skipped sessions and the final unlabeled session are excluded.")
-    mismatch = (df.equity - df.cash - df.units * df.close).abs() > 0.000001
-    st.metric("Sessions with accounting differences", int(mismatch.sum()))
-    st.metric("Trade ledger reconciliation difference", f"{pnl - sum(t['Net P&L'] for t in trades):.2f}")
-    st.caption("INT scores an intraday forecast. OPS may hold overnight, so its realized profit covers a different horizon.")
-    st.caption("Replay diagnostics only. Independent walk-forward and holdout evaluation are pending.")
+        st.write("No strategy cleared the validation rule. The final holdout stayed locked.")
+    st.caption("Each point represents one ten-session window. Each strategy’s point is the median across seeds. Four windows give limited evidence about performance in other periods." if len(windows)==4 else "Each point represents a ten-session window, using the median across available seeds.")
+    choice=st.selectbox("Compare returns with",["Absolute net return",*BASE],format_func=lambda b:label(b) if b in BASE else b)
+    values=windows if choice not in BASE else windows.sub(windows[choice],axis=0)
+    plot=values.mul(100).rename(columns=label).rename_axis(columns="Strategy").stack().rename("Return (%)").reset_index()
+    order=values.median().sort_values().index.map(label).tolist()
+    fig=px.strip(plot,x="Return (%)",y="Strategy",color="window",orientation="h",hover_data=["window"],
+                 category_orders={"Strategy":order[::-1]},stripmode="overlay")
+    fig.add_vline(x=0,line_color="gray",line_dash="dot")
+    fig.update_layout(height=max(320,len(order)*30),margin=dict(t=10,b=0),legend_title="Window starts")
+    st.plotly_chart(fig,width="stretch")
+    stats=pd.DataFrame({"Median":values.median(),"25th percentile":values.quantile(.25),"75th percentile":values.quantile(.75),
+                        "Worst window":values.min(),"Median turnover":subset.groupby("bot").turnover.median()})
+    stats.index=stats.index.map(label)
+    st.dataframe(stats.sort_values("Median",ascending=False).style.format({k:"{:.2%}" for k in stats.columns[:-1]}|{"Median turnover":"{:.2f}×"}),width="stretch")
+    st.caption(f"Highest-median baseline in this partition: {label(baseline)}. Turnover is total traded notional divided by starting capital.")
+    with st.expander("Seed-level results, drawdown and risk"):
+        st.caption("Annualized Sharpe is unreliable over ten trading sessions. Win rate uses closed trades.")
+        st.dataframe(subset,hide_index=True)
+        st.download_button("Download results",subset.to_csv(index=False),file_name=f"{study}-{split}.csv")

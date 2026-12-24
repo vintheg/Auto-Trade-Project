@@ -3,3 +3,5 @@ __pycache__/
 runs/*.json
 .DS_Store
 .env
+
+runs/*.sqlite3*

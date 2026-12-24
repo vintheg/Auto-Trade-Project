@@ -90,3 +90,11 @@ python -m trading.replay --bars "$snapshot/bars.csv" --calendar "$snapshot/sessi
 The session date was independently cross-checked against FTSE Russell’s December index notice and the regular Taipei trading hours. The one-session run verifies ingestion and valuation. Model accuracy requires a sequence of timely observations with subsequent outcomes. [FTSE Russell session notice](https://research.ftserussell.com/products/index-notices/home/getnotice/?id=2622803) · [TWSE market hours](https://exchanges.com/stocks/taiwan-stock-exchange)
 
 Price data © Taiwan Stock Exchange, distributed under Taiwan’s Open Government Data License v1.0. The CSV converts the source date to ISO format and selects the opening and closing price. [Official dataset](https://data.gov.tw/en/datasets/11549) · [License](https://data.gov.tw/license)
+
+## Daily paper account
+
+Open Streamlit and select **TWSE paper account → Refresh market data** to capture Taiwan Cement's latest completed daily bar. For a headless refresh use `python -m trading.feed`. Both entry points use the same local SQLite ledger. Each date is captured once. The first capture starts the baseline with NT$1,000 of simulated cash. Subsequent captures build the signal history. Refresh on each session to build a continuous record. An observation received after the following open, or a gap beyond a normal weekend, suppresses the pending fill. An exchange holiday can therefore suppress a fill conservatively.
+
+OPS shows gross and net P&L, total modeled costs, marked equity, filled trades, cash and holdings. Historical replay has its own selectable account view. The TWSE source publishes end-of-day data. Refresh is manual or command-driven. [Market-data API](https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL)
+
+For a future US equities integration, Alpaca is a candidate with separate paper and live environments. This project currently uses local simulated execution. [Provider documentation](https://docs.alpaca.markets/us/docs/paper-trading)

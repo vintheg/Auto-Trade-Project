@@ -1,10 +1,18 @@
 from pathlib import Path
 import json
+import sqlite3
+import sys
+from decimal import DecimalException
+from urllib.error import URLError
 
 import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from trading.feed import capture, paper_report
+from trading.replay import replay, SOURCE
+
 st.set_page_config(page_title="Paper trading monitor", layout="wide")
 st.title("Paper trading monitor")
 mat, bot, ops, integration = st.tabs(["MAT · Research", "BOT · Architecture",
@@ -18,10 +26,20 @@ for panel, objective in zip((mat, bot, ops, integration), (
 with st.expander("Project roadmap"):
     st.markdown((ROOT / "docs/ROADMAP.md").read_text())
 report = ROOT / "runs/latest.json"
-if not report.exists():
-    st.info("Generate the first report with python -m trading.replay")
-    st.stop()
-run = json.loads(report.read_text())
+source = st.sidebar.radio("Data source", ["TWSE paper account", "Historical replay"])
+if source == "TWSE paper account":
+    st.sidebar.caption("Taiwan Cement · TWSE 1101 · completed daily sessions")
+    if st.sidebar.button("Refresh market data"):
+        try:
+            st.sidebar.success(capture())
+        except (URLError, TimeoutError, ValueError, KeyError, DecimalException, OSError, sqlite3.Error) as err:
+            st.sidebar.error(f"Refresh failed: {err}")
+    run = paper_report()
+    if run is None:
+        st.info("Refresh market data to start the paper ledger.")
+        st.stop()
+else:
+    run = json.loads(report.read_text()) if report.exists() else replay(SOURCE.read_bytes())
 df = pd.DataFrame(run["sessions"]).set_index("date")
 last = df.iloc[-1]
 pnl = last.equity - run["initial_cash"]
@@ -30,7 +48,7 @@ with ops:
     columns = st.columns(4)
     for col, label, value in zip(columns, ["Ending equity", "Gross P&L", "Costs", "Net P&L"],
                                  [last.equity, pnl + df.cost.sum(), df.cost.sum(), pnl]):
-        col.metric(label, f"${value:,.2f}")
+        col.metric(label, f"{run.get('currency', '$')}{value:,.2f}")
     st.line_chart(df[["equity"]])
     st.caption("Open holdings are marked at the last close. Each unit traded incurs one cent each for fees and price friction.")
 with bot:
@@ -51,6 +69,14 @@ with mat:
     st.dataframe(df[["close", "score", "next_target"]])
     st.caption("Training, independent validation and model registry are planned.")
 with ops:
+    st.subheader("Executed paper trades")
+    fills = df[df.quantity.ne(0)].copy()
+    st.metric("Filled trades", len(fills))
+    if fills.empty:
+        st.info("No fills recorded for this account or replay.")
+    else:
+        fills["side"] = fills.quantity.map(lambda qty: "Buy" if qty > 0 else "Sell")
+        st.dataframe(fills[["side", "quantity", "open", "cost", "units", "cash", "equity"]])
     st.subheader("Orders and holdings")
     st.metric("Ending units", int(last.units))
     st.dataframe(df[["quantity", "status", "cost", "units", "cash"]])
@@ -60,10 +86,10 @@ with ops:
     st.line_chart(df[["drawdown_pct"]])
     st.write("Policy limits exposure to one long unit. The simulator rejects unaffordable entries.")
 with ops:
-    st.write("Historical replay completed through", df.index[-1])
+    st.write("Latest recorded session", df.index[-1])
     st.caption("Live feed health, latency and process heartbeat require the forward-paper service.")
     st.dataframe(df)
-    st.download_button("Download run record", report.read_bytes(), "replay.json")
+    st.download_button("Download run record", json.dumps(run, indent=2), "replay.json")
 with integration:
     st.subheader("Forecast direction at the next session")
     change = (df.close - df.open).shift(-1)

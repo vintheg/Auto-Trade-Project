@@ -5,7 +5,7 @@ import io
 import json
 import os
 import tempfile
-from datetime import date
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -36,13 +36,25 @@ def legacy_bars(raw):
         last_day = day
 
 
-def simulate(bars, raw):
+def simulate(bars, raw, check_timing=False):
     cash = peak = Decimal(1000)
     held = pending = 0
     previous = None
     rows = []
     for day, opening, closing, available in bars:
+        skip = False
+        if check_timing and rows:
+            expected = prior_day + timedelta(days=1)
+            while expected.weekday() >= 5:
+                expected += timedelta(days=1)
+            next_open = datetime.combine(day, time(9), timezone(timedelta(hours=8)))
+            skip = expected != day or datetime.fromisoformat(prior_seen) >= next_open
+        if skip:
+            pending = held
         cash, held, delta, cost, status = execute(cash, held, pending, opening)
+        if skip:
+            status = "skipped: gap or late observation"
+        prior_day, prior_seen = day, available
         equity = cash + held * closing
         peak = max(peak, equity)
         score = predict(previous, closing)

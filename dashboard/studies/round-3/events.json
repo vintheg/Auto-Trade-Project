@@ -1,0 +1,422 @@
+[
+  {
+    "time": "2026-12-24T22:57:37.709960+00:00",
+    "phase": "train",
+    "bot": "auction_pressure",
+    "seed": 11,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:39.928158+00:00",
+    "phase": "train",
+    "bot": "auction_pressure",
+    "seed": 11,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:39.928388+00:00",
+    "phase": "train",
+    "bot": "auction_pressure",
+    "seed": 29,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:41.231848+00:00",
+    "phase": "train",
+    "bot": "auction_pressure",
+    "seed": 29,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:41.232015+00:00",
+    "phase": "train",
+    "bot": "auction_pressure",
+    "seed": 47,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:42.669337+00:00",
+    "phase": "train",
+    "bot": "auction_pressure",
+    "seed": 47,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:42.715007+00:00",
+    "phase": "train",
+    "bot": "overnight_gate",
+    "seed": 11,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:44.100594+00:00",
+    "phase": "train",
+    "bot": "overnight_gate",
+    "seed": 11,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:44.100863+00:00",
+    "phase": "train",
+    "bot": "overnight_gate",
+    "seed": 29,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:45.465663+00:00",
+    "phase": "train",
+    "bot": "overnight_gate",
+    "seed": 29,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:45.466046+00:00",
+    "phase": "train",
+    "bot": "overnight_gate",
+    "seed": 47,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:46.790462+00:00",
+    "phase": "train",
+    "bot": "overnight_gate",
+    "seed": 47,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:46.816433+00:00",
+    "phase": "train",
+    "bot": "upside_convexity",
+    "seed": 11,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:48.211791+00:00",
+    "phase": "train",
+    "bot": "upside_convexity",
+    "seed": 11,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:48.211974+00:00",
+    "phase": "train",
+    "bot": "upside_convexity",
+    "seed": 29,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:49.608078+00:00",
+    "phase": "train",
+    "bot": "upside_convexity",
+    "seed": 29,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:49.608259+00:00",
+    "phase": "train",
+    "bot": "upside_convexity",
+    "seed": 47,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:50.923060+00:00",
+    "phase": "train",
+    "bot": "upside_convexity",
+    "seed": 47,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:50.942381+00:00",
+    "phase": "train",
+    "bot": "amihud",
+    "seed": 11,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:52.410379+00:00",
+    "phase": "train",
+    "bot": "amihud",
+    "seed": 11,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:52.410557+00:00",
+    "phase": "train",
+    "bot": "amihud",
+    "seed": 29,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:53.730396+00:00",
+    "phase": "train",
+    "bot": "amihud",
+    "seed": 29,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:53.730575+00:00",
+    "phase": "train",
+    "bot": "amihud",
+    "seed": 47,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:55.182356+00:00",
+    "phase": "train",
+    "bot": "amihud",
+    "seed": 47,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:55.420423+00:00",
+    "phase": "train",
+    "bot": "time_reversal",
+    "seed": 11,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:57.033761+00:00",
+    "phase": "train",
+    "bot": "time_reversal",
+    "seed": 11,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:57.033956+00:00",
+    "phase": "train",
+    "bot": "time_reversal",
+    "seed": 29,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:58.351024+00:00",
+    "phase": "train",
+    "bot": "time_reversal",
+    "seed": 29,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:58.351181+00:00",
+    "phase": "train",
+    "bot": "time_reversal",
+    "seed": 47,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:57:59.807216+00:00",
+    "phase": "train",
+    "bot": "time_reversal",
+    "seed": 47,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:57:59.970920+00:00",
+    "phase": "train",
+    "bot": "changepoint",
+    "seed": 11,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:01.586833+00:00",
+    "phase": "train",
+    "bot": "changepoint",
+    "seed": 11,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:01.587010+00:00",
+    "phase": "train",
+    "bot": "changepoint",
+    "seed": 29,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:03.010356+00:00",
+    "phase": "train",
+    "bot": "changepoint",
+    "seed": 29,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:03.010580+00:00",
+    "phase": "train",
+    "bot": "changepoint",
+    "seed": 47,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:04.388859+00:00",
+    "phase": "train",
+    "bot": "changepoint",
+    "seed": 47,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:04.468101+00:00",
+    "phase": "train",
+    "bot": "acceleration",
+    "seed": 11,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:05.883919+00:00",
+    "phase": "train",
+    "bot": "acceleration",
+    "seed": 11,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:05.884233+00:00",
+    "phase": "train",
+    "bot": "acceleration",
+    "seed": 29,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:07.241923+00:00",
+    "phase": "train",
+    "bot": "acceleration",
+    "seed": 29,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:07.242145+00:00",
+    "phase": "train",
+    "bot": "acceleration",
+    "seed": 47,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:08.952545+00:00",
+    "phase": "train",
+    "bot": "acceleration",
+    "seed": 47,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:08.971422+00:00",
+    "phase": "train",
+    "bot": "concentration",
+    "seed": 11,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:10.494668+00:00",
+    "phase": "train",
+    "bot": "concentration",
+    "seed": 11,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:10.494876+00:00",
+    "phase": "train",
+    "bot": "concentration",
+    "seed": 29,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:11.959196+00:00",
+    "phase": "train",
+    "bot": "concentration",
+    "seed": 29,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:11.959389+00:00",
+    "phase": "train",
+    "bot": "concentration",
+    "seed": 47,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:13.379664+00:00",
+    "phase": "train",
+    "bot": "concentration",
+    "seed": 47,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:13.578432+00:00",
+    "phase": "train",
+    "bot": "streak_hazard",
+    "seed": 11,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:15.113428+00:00",
+    "phase": "train",
+    "bot": "streak_hazard",
+    "seed": 11,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:15.113631+00:00",
+    "phase": "train",
+    "bot": "streak_hazard",
+    "seed": 29,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:16.584533+00:00",
+    "phase": "train",
+    "bot": "streak_hazard",
+    "seed": 29,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:16.584714+00:00",
+    "phase": "train",
+    "bot": "streak_hazard",
+    "seed": 47,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:17.894485+00:00",
+    "phase": "train",
+    "bot": "streak_hazard",
+    "seed": 47,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:17.933149+00:00",
+    "phase": "train",
+    "bot": "session_skew",
+    "seed": 11,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:19.233890+00:00",
+    "phase": "train",
+    "bot": "session_skew",
+    "seed": 11,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:19.234078+00:00",
+    "phase": "train",
+    "bot": "session_skew",
+    "seed": 29,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:20.555360+00:00",
+    "phase": "train",
+    "bot": "session_skew",
+    "seed": 29,
+    "status": "completed"
+  },
+  {
+    "time": "2026-12-24T22:58:20.555800+00:00",
+    "phase": "train",
+    "bot": "session_skew",
+    "seed": 47,
+    "status": "started"
+  },
+  {
+    "time": "2026-12-24T22:58:22.026269+00:00",
+    "phase": "train",
+    "bot": "session_skew",
+    "seed": 47,
+    "status": "completed"
+  }
+]

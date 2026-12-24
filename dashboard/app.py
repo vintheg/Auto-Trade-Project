@@ -16,7 +16,9 @@ if not studies:
     st.error("No published research results are available.")
     st.stop()
 names={"original":"Five-minute allocation","short":"Lower-frequency exposure"}
-study=st.sidebar.selectbox("Study",sorted(studies,reverse=True),format_func=lambda s:names.get(s,s))
+names.update({f"round-{i}":f"Selection round {i}" for i in (1,2,3)})
+order=[s for s in ["round-3","round-2","round-1","short","original"] if s in studies]
+study=st.sidebar.selectbox("Study",order,format_func=lambda s:names.get(s,s))
 folder=studies[study]
 meta=json.loads((folder/"study.json").read_text())
 config=meta["config"]
@@ -39,7 +41,8 @@ elif page=="Training":
     bot=st.selectbox("Policy",config["bots"],format_func=label)
     selected=training[training.bot==bot].copy()
     selected["seed"]=selected.seed.astype(str)
-    for col,title in [("rolling_reward","Mean episode reward (log return)"),("loss","DQN training loss")]:
+    reward_unit="reward points" if "gamma" in config else "log return"
+    for col,title in [("rolling_reward",f"Mean episode reward ({reward_unit})"),("loss","DQN training loss")]:
         fig=px.line(selected.dropna(subset=[col]),x="step",y=col,color="seed",labels={"step":"Decision steps",col:title},title=title)
         st.plotly_chart(fig,width="stretch")
     st.subheader("Experiment log")
@@ -51,6 +54,11 @@ elif page=="Data & protocol":
     st.write("Completed bars supply signals. Backtrader fills at the next open with whole shares and marks remaining holdings at each close.")
     st.table(pd.DataFrame([config["costs"]],index=["Basis points"]))
     st.write("Each strategy must beat the highest-median validation baseline at standard and doubled slippage. Rank by median paired excess after taking the median seed within each window.")
+    if "gamma" in config:
+        st.write("Reward is 100 times the net portfolio log return per decision. The discount factor is 1, so episode rewards sum to 100 times the final log return. A flat portfolio earns zero points.")
+        st.dataframe(pd.DataFrame([(label(b),v) for b,v in meta.get("strategies",{}).items()],
+                                  columns=["Strategy","Selection signal"]),hide_index=True)
+        st.caption("These rounds repeatedly used the same validation dates. Retention ranks are exploratory and are separate from holdout qualification.")
     if study=="short":
         st.write("Every 65 minutes DQN chooses cash or one rule-selected long. Overnight gate allows SPY in the final session block. Liquidity migration selects the largest increase in dollar-volume share. Auction pressure selects the strongest volume-weighted close location within the bar range.")
         st.caption("The second study reuses validation dates explored in the first study. Its validation is exploratory.")
@@ -66,7 +74,13 @@ else:
     for c,k,v in zip(cols,["RL strategies","Independent windows","Seeds per training strategy","Validation finalists"],
                      [len(config["bots"]),len(windows),len(config["seeds"]),len(finalists)]):
         c.metric(k,v)
-    if finalists:
+    if "roster" in meta:
+        st.write("Retained strategies: "+", ".join(label(b) for b in meta["roster"]["active"]))
+        with st.expander("Selection ranking and retired strategies"):
+            st.dataframe(pd.read_csv(folder/"ranking.csv"),hide_index=True)
+    if meta["selection"].get("intermediate"):
+        st.caption("Intermediate selection round. The holdout was reserved for the final round.")
+    elif finalists:
         st.write("Frozen finalists: "+", ".join(label(f["bot"]) for f in finalists))
     else:
         st.write("No strategy cleared the validation rule. The final holdout stayed locked.")

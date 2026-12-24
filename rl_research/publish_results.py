@@ -1,5 +1,6 @@
 """Package derived research outputs for the read-only Streamlit dashboard."""
 import argparse
+import ast
 import csv
 import json
 from pathlib import Path
@@ -15,6 +16,18 @@ def publish(run, output):
     output.mkdir(parents=True,exist_ok=True)
     meta = dict(config=config,selection=selection,feed=manifest["feed"],symbols=manifest["symbols"],
                 splits=manifest["splits"],gaps={d:len(t) for d,t in manifest["gaps"].items()})
+    if (run/"survivors.json").exists():
+        descriptions = {"auction_pressure":"Select the strongest volume-weighted close location within bar ranges.",
+                        "overnight_gate":"Allow SPY exposure in the last session block and hold through the opening bar."}
+        for name in config["bots"]:
+            source = Path(__file__).parent/f"{name}_v1.py"
+            if not source.exists():
+                source = source.parent/"archived_proposals"/source.name
+            if source.is_file():
+                descriptions[name] = ast.get_docstring(ast.parse(source.read_text())) or name
+        meta["strategies"] = {name:descriptions[name] for name in config["bots"]}
+        meta["roster"] = json.loads((run/"survivors.json").read_text())
+        shutil.copyfile(run/"ranking.csv",output/"ranking.csv")
     (output/"study.json").write_text(json.dumps(meta,indent=2))
     for split in ("validation","test"):
         if not (run/f"{split}.csv").exists():

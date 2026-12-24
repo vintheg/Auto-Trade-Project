@@ -34,7 +34,8 @@ def daily_profit(frame,capital=10000):
 def matrix(folder,split,windows,bots,seed,factor):
     days = []
     for day in windows:
-        values = {label(b):daily_profit(ledger(folder,split,day,b,0 if b in BASE else seed,factor)) for b in bots}
+        by_bot=dict(seed) if isinstance(seed,tuple) else {b:0 if b in BASE else seed for b in bots}
+        values = {label(b):daily_profit(ledger(folder,split,day,b,by_bot[b],factor)) for b in bots}
         days.append(pd.DataFrame(values))
     return pd.concat(days)
 
@@ -55,8 +56,8 @@ def equity_chart(curves,field):
 def historical(folder,split,df,meta,factor):
     scope=st.radio("Time range",["Ten-session replay","All evaluated sessions"],horizontal=True)
     if scope=="All evaluated sessions":
-        seed=st.selectbox("Historical model seed",sorted(df[df.seed!=0].seed.unique()))
-        choices=[b for b in df.bot.unique() if b in BASE or seed in df[df.bot==b].seed.values]
+        seed=st.selectbox("Historical model seed",sorted(df[df.seed!=0].seed.unique())) if split!="test" else None
+        choices=[b for b in df.bot.unique() if seed is None or b in BASE or seed in df[df.bot==b].seed.values]
         selected=st.multiselect("Plot strategies",choices,default=[b for b in choices if b not in BASE][:1]+["buy_hold"],format_func=label)
         if not selected:
             st.info("Select a strategy to plot.")
@@ -65,7 +66,8 @@ def historical(folder,split,df,meta,factor):
         for bot in selected:
             dates,profits=[],[]
             for day in sorted(df.window.unique()):
-                frame=ledger(folder,split,day,bot,0 if bot in BASE else seed,factor)
+                model_seed=int(df[df.bot==bot].seed.iloc[0]) if seed is None or bot in BASE else seed
+                frame=ledger(folder,split,day,bot,model_seed,factor)
                 close=frame.groupby(frame.time.dt.date).equity.last()
                 dates.extend([*close.index,None])
                 profits.extend([*(close-10000),None])
@@ -118,6 +120,8 @@ def historical(folder,split,df,meta,factor):
         selected_fills=fills[fills.Symbol==symbol]
         fig=go.Figure()
         local_run="experiment" if Path(folder).name=="original" else "short-study"
+        if Path(folder).name.startswith("round-"):
+            local_run="evolution/"+Path(folder).name
         bars=Path(__file__).resolve().parents[1]/"artifacts"/local_run/split/day/"bars.parquet"
         if bars.exists():
             prices=pd.read_parquet(bars)["close",symbol].iloc[:i+1]
@@ -143,8 +147,12 @@ def historical(folder,split,df,meta,factor):
 def operations(folder,split,df,factor):
     st.header("Daily profit by strategy")
     st.caption("Dollar change in marked equity after costs. Each ten-session window starts at $10,000. Off-window dates have no observations.")
-    seed=st.selectbox("Model seed",sorted(df[df.seed!=0].seed.unique()))
-    bots=[b for b in df.bot.unique() if b in BASE or seed in df[df.bot==b].seed.values]
+    bots=list(df.bot.unique())
+    if split=="test":
+        seed=tuple(df[["bot","seed"]].drop_duplicates().itertuples(index=False,name=None))
+        st.caption("Each finalist uses its checkpoint frozen at validation selection.")
+    else:
+        seed=st.selectbox("Model seed",sorted(df[df.seed!=0].seed.unique()))
     days=tuple(sorted(df.window.unique()))
     pnl=matrix(folder,split,days,tuple(bots),seed,factor)
     limit=max(1,pnl.abs().max().max())

@@ -30,3 +30,5 @@ These figures describe one security, one retrospective year and the simulator's 
 ## Fixes following review
 
 The paper account now explicitly uses the original OLS version even if the research default changes. Execution and fee rules still require a durable fill journal to preserve earlier runs across engine changes. The date-label defect was fixed and a regression test now rejects inconsistent labels. OPS shows open-position P&L beside closed trades, and INT names the forecast/holding-period difference.
+
+The observation-only paper account was subsequently retired. The replacement commits decisions, fill identity, costs and account state atomically per capture and serves historical entries directly. Restart, duplicate-capture and rollback checks cover local simulation. Broker-side reconciliation remains future work.

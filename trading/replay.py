@@ -36,36 +36,41 @@ def legacy_bars(raw):
         last_day = day
 
 
+def advance(bar, previous, cash, peak, moves, pair, check_timing):
+    """Apply one completed session to the preceding committed account state."""
+    day, opening, closing, available = bar
+    pending = previous["next_target"] if previous else 0
+    held = previous["units"] if previous else 0
+    skip = False
+    if check_timing and previous:
+        expected = date.fromisoformat(previous["date"]) + timedelta(days=1)
+        while expected.weekday() >= 5:
+            expected += timedelta(days=1)
+        next_open = datetime.combine(day, time(9), timezone(timedelta(hours=8)))
+        skip = expected != day or datetime.fromisoformat(previous["available_at"]) >= next_open
+    cash, held, delta, cost, status = execute(cash, held, held if skip else pending, opening)
+    equity = cash + held * closing
+    peak = max(peak, equity)
+    moves.append(closing - opening)
+    ready = len(moves) == pair.window
+    score = pair.predict(moves) if ready else Decimal(0)
+    row = dict(date=str(day), available_at=available, open=float(opening), close=float(closing),
+               score=float(score), forecast_ready=ready, next_target=pair.decide(score),
+               units=held, quantity=delta, fill_price=float(opening) if delta else None,
+               status="skipped: gap or late observation" if skip else status,
+               cost=float(cost), cash=float(cash), equity=float(equity),
+               drawdown_pct=float(100 * (peak - equity) / peak))
+    return row, cash, peak
+
+
 def simulate(bars, raw, check_timing=False, model_id=DEFAULT_MODEL):
     cash = peak = Decimal(1000)
-    held = pending = 0
     pair = REGISTRY[model_id]
     moves = deque(maxlen=pair.window)
     rows = []
-    for day, opening, closing, available in bars:
-        skip = False
-        if check_timing and rows:
-            expected = prior_day + timedelta(days=1)
-            while expected.weekday() >= 5:
-                expected += timedelta(days=1)
-            next_open = datetime.combine(day, time(9), timezone(timedelta(hours=8)))
-            skip = expected != day or datetime.fromisoformat(prior_seen) >= next_open
-        if skip:
-            pending = held
-        cash, held, delta, cost, status = execute(cash, held, pending, opening)
-        if skip:
-            status = "skipped: gap or late observation"
-        prior_day, prior_seen = day, available
-        equity = cash + held * closing
-        peak = max(peak, equity)
-        moves.append(closing - opening)
-        ready = len(moves) == pair.window
-        score = pair.predict(moves) if ready else Decimal(0)
-        pending = pair.decide(score)
-        rows.append(dict(date=str(day), available_at=available, open=float(opening), close=float(closing),
-                         score=float(score), forecast_ready=ready, next_target=pending, units=held, quantity=delta,
-                         status=status, cost=float(cost), cash=float(cash), equity=float(equity),
-                         drawdown_pct=float(100 * (peak - equity) / peak)))
+    for bar in bars:
+        row, cash, peak = advance(bar, rows[-1] if rows else None, cash, peak, moves, pair, check_timing)
+        rows.append(row)
     if not rows:
         raise ValueError("Empty dataset")
     return dict(mode="Synthetic daily replay", model=model_id, model_registry=pair.metadata(), initial_cash=1000,

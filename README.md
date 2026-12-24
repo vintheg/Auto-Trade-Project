@@ -122,3 +122,7 @@ With scikit-learn installed, run `python -m research.benchmark` after downloadin
 Keep the zero forecast as the research hurdle. Ridge is the first trainable candidate for a longer sample. Repeat across calendar regimes and evaluate net P&L including realistic costs against cash and passive exposure before promoting any model. Evidence for nonlinear models in cross-sectional asset pricing motivates a tree challenger for richer datasets. It does not establish an optimum for this single stock and horizon. [Walk-forward split documentation](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html) · [Gu, Kelly and Xiu](https://www.nber.org/papers/w25398)
 
 For future broader current-events coverage, GDELT offers a searchable multilingual news API. The dashboard currently reads the Taiwan issuer feed. [GDELT DOC API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) · [Independent project review](docs/CRITICAL_REVIEW.md)
+
+## Durable paper history
+
+The active paper account starts fresh in `runs/paper-journal.sqlite3` with NT$1,000. Each new date commits its source prices, model and decision identifiers, next target, simulated fill, costs, cash, position and marked equity in one transaction. Reports read the committed entries. The old observation-only database is retired. Back up the active journal to preserve paper history. Historical replay and offline benchmark reports remain separate. [Framework and API review](docs/API_MODEL_REVIEW.md)

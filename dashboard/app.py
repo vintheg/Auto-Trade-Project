@@ -91,7 +91,7 @@ with bot:
     st.write(f"{len(df)} sessions · {df.index[0]} through {df.index[-1]}")
     st.line_chart(df[["open", "close"]])
     st.dataframe(df[["open", "close"]])
-    st.caption("Dataset SHA-256")
+    st.caption("Journal SHA-256" if source == "TWSE paper account" else "Dataset SHA-256")
     st.code(run["data_sha256"])
 with mat:
     st.subheader(run["model"])

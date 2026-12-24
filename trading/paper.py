@@ -22,14 +22,15 @@ def trade_ledger(sessions):
             continue
         closed = bar["quantity"] == -1
         if closed or bar is sessions[-1]:
-            end = Decimal(str(bar["open"] if closed else bar["close"]))
-            gross = end - Decimal(str(entry["open"]))
+            entry_price = entry.get("fill_price", entry["open"])
+            end = Decimal(str(bar.get("fill_price", bar["open"]) if closed else bar["close"]))
+            gross = end - Decimal(str(entry_price))
             costs = Decimal(str(entry["cost"]))
             if closed:
                 costs += Decimal(str(bar["cost"]))
             trades.append({"Status": "Closed" if closed else "Open",
                            "Entry date": entry["date"], "Exit / mark date": bar["date"],
-                           "Entry price": entry["open"], "Exit / mark price": float(end),
+                           "Entry price": entry_price, "Exit / mark price": float(end),
                            "Gross P&L": float(gross), "Costs": float(costs),
                            "Net P&L": float(gross - costs)})
             entry = None

@@ -65,9 +65,14 @@ with bot:
     st.code(run["data_sha256"])
 with mat:
     st.subheader(run["model"])
-    st.write("Last close minus prior close is the baseline score. A positive score targets one simulated unit at the following open.")
+    if "model_registry" in run:
+        spec = run["model_registry"]
+        st.write(f"Paper placeholder · {spec['target']} · {spec['window']}-session linear regression")
+        st.write(f"Decision rule: {spec['decision']}. A positive forecast targets one unit at the next eligible open. Warm-up targets zero.")
+    else:
+        st.write("Last close minus prior close is the baseline score. A positive score targets one simulated unit at the following open.")
     st.dataframe(df[["close", "score", "next_target"]])
-    st.caption("Training, independent validation and model registry are planned.")
+    st.caption("New runs record the prediction and decision versions in their downloadable report.")
 with ops:
     st.subheader("Executed paper trades")
     fills = df[df.quantity.ne(0)].copy()

@@ -98,3 +98,11 @@ Open Streamlit and select **TWSE paper account → Refresh market data** to capt
 OPS shows gross and net P&L, total modeled costs, marked equity, filled trades, cash and holdings. Historical replay has its own selectable account view. The TWSE source publishes end-of-day data. Refresh is manual or command-driven. [Market-data API](https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL)
 
 For a future US equities integration, Alpaca is a candidate with separate paper and live environments. This project currently uses local simulated execution. [Provider documentation](https://docs.alpaca.markets/us/docs/paper-trading)
+
+## Bot architecture and placeholder registry
+
+MAT owns a small Git-versioned registry in `research/registry.py`. Each entry binds a prediction function, its observation window and a decision rule. BOT resolves the pair once per simulation. OPS prices fills and accounts for costs. INT compares the forecast direction with the following session’s observed move. Both historical and paper runs use this path.
+
+The initial entry, `ols-trend-v1`, fits a straight line to the three most recent completed open-to-close price changes, indexed 0, 1 and 2. It evaluates the fitted line at index 3. The first two sessions are warm-up. The decision rule `positive-one-unit-v1` targets one paper unit for a positive forecast and zero otherwise. Execution first becomes eligible at the following open. Three observations exercise the framework cheaply. Predictive usefulness remains untested.
+
+LEAN’s separate alpha, portfolio, risk and execution modules informed the forecast-to-target boundary. NautilusTrader’s shared strategy execution across environments informed the common simulation path. Both are architectural references. New model or decision behavior should receive a new version ID so saved run reports remain interpretable. [LEAN framework](https://github.com/QuantConnect/Lean/tree/master/Algorithm.Framework) · [NautilusTrader architecture](https://github.com/nautechsystems/nautilus_trader)

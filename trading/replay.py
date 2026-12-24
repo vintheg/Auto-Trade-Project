@@ -1,5 +1,6 @@
 import argparse
 import csv
+from collections import deque
 import hashlib
 import io
 import json
@@ -9,9 +10,8 @@ from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from research.model import predict
+from research.registry import DEFAULT_MODEL, REGISTRY
 from trading.historical import validate
-from trading.policy import target_units
 from trading.paper import execute
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,10 +36,11 @@ def legacy_bars(raw):
         last_day = day
 
 
-def simulate(bars, raw, check_timing=False):
+def simulate(bars, raw, check_timing=False, model_id=DEFAULT_MODEL):
     cash = peak = Decimal(1000)
     held = pending = 0
-    previous = None
+    pair = REGISTRY[model_id]
+    moves = deque(maxlen=pair.window)
     rows = []
     for day, opening, closing, available in bars:
         skip = False
@@ -57,16 +58,17 @@ def simulate(bars, raw, check_timing=False):
         prior_day, prior_seen = day, available
         equity = cash + held * closing
         peak = max(peak, equity)
-        score = predict(previous, closing)
-        pending = target_units(score)
+        moves.append(closing - opening)
+        ready = len(moves) == pair.window
+        score = pair.predict(moves) if ready else Decimal(0)
+        pending = pair.decide(score)
         rows.append(dict(date=str(day), available_at=available, open=float(opening), close=float(closing),
-                         score=float(score), next_target=pending, units=held, quantity=delta,
+                         score=float(score), forecast_ready=ready, next_target=pending, units=held, quantity=delta,
                          status=status, cost=float(cost), cash=float(cash), equity=float(equity),
                          drawdown_pct=float(100 * (peak - equity) / peak)))
-        previous = closing
     if not rows:
         raise ValueError("Empty dataset")
-    return dict(mode="Synthetic daily replay", model="direction-v1", initial_cash=1000,
+    return dict(mode="Synthetic daily replay", model=model_id, model_registry=pair.metadata(), initial_cash=1000,
                 data_sha256=hashlib.sha256(raw).hexdigest(), sessions=rows)
 
 

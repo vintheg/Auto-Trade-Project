@@ -5,3 +5,5 @@ runs/*.json
 .env
 
 runs/*.sqlite3*
+
+runs/twse-history.csv

@@ -1,12 +1,8 @@
-"""Cheap persistence-of-direction baseline for pipeline verification."""
-def predict(previous, current):
-    return current - previous if previous is not None else 0
+from decimal import Decimal
 
 
 def linear_forecast(moves):
     """Fit move = intercept + slope * session index and extrapolate one session."""
-    from decimal import Decimal
-
     n = len(moves)
     if n < 2:
         raise ValueError("A line fit requires at least two observations")
@@ -16,3 +12,8 @@ def linear_forecast(moves):
         (i - center) ** 2 for i in range(n)
     )
     return mean + slope * (n - center)
+
+
+def persistence(moves):
+    """Forecast the most recent completed open-to-close move."""
+    return moves[-1]

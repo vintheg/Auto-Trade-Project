@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from typing import Callable
 
-from research.model import linear_forecast
+from research.model import linear_forecast, persistence
 from trading.policy import target_units
 
 
@@ -23,5 +23,7 @@ class ModelPair:
 DEFAULT_MODEL = "ols-trend-v1"
 REGISTRY = {
     DEFAULT_MODEL: ModelPair(DEFAULT_MODEL, "positive-one-unit-v1", 3,
-                             "Next session close minus open", linear_forecast, target_units)
+                             "Next session close minus open", linear_forecast, target_units),
+    "persistence-v1": ModelPair("persistence-v1", "positive-one-unit-v1", 1,
+                                "Next session close minus open", persistence, target_units),
 }

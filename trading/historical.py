@@ -30,7 +30,8 @@ def validate(raw, calendar, as_of):
     for row in records(calendar, ("date", "open_at", "close_at")):
         day = date.fromisoformat(row["date"])
         opening, closing = timestamp(row["open_at"]), timestamp(row["close_at"])
-        if (opening >= closing or (previous_close and opening <= previous_close)
+        if (opening.date() != day or closing.astimezone(opening.tzinfo).date() != day
+                or opening >= closing or (previous_close and opening <= previous_close)
                 or (schedule and day <= previous_day)):
             raise ValueError(f"Invalid session schedule at {day}")
         if closing > cutoff:

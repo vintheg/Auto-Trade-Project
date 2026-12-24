@@ -9,6 +9,7 @@ from trading.replay import ROOT, simulate
 
 URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
 DB = ROOT / "runs/twse.sqlite3"
+PAPER_MODEL_ID = "ols-trend-v1"
 TAIPEI = timezone(timedelta(hours=8))
 
 
@@ -50,7 +51,7 @@ def paper_report():
     if not rows:
         return None
     bars = [(date.fromisoformat(d), Decimal(o), Decimal(c), seen) for d, o, c, seen in rows]
-    result = simulate(bars, json.dumps(rows).encode(), check_timing=True)
+    result = simulate(bars, json.dumps(rows).encode(), check_timing=True, model_id=PAPER_MODEL_ID)
     result.update(mode="TWSE daily API · forward paper", instrument="TWSE:1101", currency="NT$")
     return result
 

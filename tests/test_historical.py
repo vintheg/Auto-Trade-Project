@@ -19,6 +19,11 @@ class HistoricalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing scheduled"):
             validate(omit(self.raw), self.schedule, self.cutoff)
 
+    def test_rejects_wrong_session_label(self):
+        bad = self.schedule.replace(b"2025-01-06,", b"2025-01-05,")
+        with self.assertRaisesRegex(ValueError, "Invalid session schedule"):
+            validate(self.raw, bad, self.cutoff)
+
     def test_rejects_unobservable_bar(self):
         for old, new in [(b"14T21:05", b"14T23:05"), (b"06T21:05", b"07T14:30"),
                          (b"06T21:05", b"06T20:59")]:

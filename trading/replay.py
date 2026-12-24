@@ -19,8 +19,8 @@ SOURCE = ROOT / "data/samples/demo.csv"
 REPORT = ROOT / "runs/latest.json"
 
 
-def replay(raw):
-    return simulate(legacy_bars(raw), raw)
+def replay(raw, model_id=DEFAULT_MODEL):
+    return simulate(legacy_bars(raw), raw, model_id=model_id)
 
 
 def legacy_bars(raw):

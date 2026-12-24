@@ -77,3 +77,16 @@ python -m trading.replay --bars data/samples/historical.csv --calendar data/samp
 Bars contain date, open, close and available_at (when that version of the completed bar became observable). The schedule contains date, open_at and close_at. Use ISO session dates, explicit timezone offsets, positive prices and one row per session. Closed days have no schedule entry. A missing scheduled bar fails the import. The adapter checks availability against the close, the snapshot cutoff and the following session open before simulating. The report records both file hashes. Preserve the original files for reproduction. Use consistent raw prices and restrict initial research to windows without splits or dividends until corporate actions are implemented.
 
 The single Streamlit dashboard groups research under MAT, pipeline automation under BOT, account and operational results under OPS, and integration checks and forecast performance under INT. The project roadmap is available before the first run.
+
+## Replay a recorded market session
+
+The first captured snapshot contains TWSE security 1101 for December 23, 2026. Prices are in New Taiwan dollars. The capture preserves the original instrument record and the HTTP response metadata. The server reported a last modification at 21:20:45 UTC on December 23. The adapter uses the later observed HTTP response time as a conservative availability bound. First publication time is unknown. This capture arrived after the following session opened, so it cannot support a decision at that open.
+
+```sh
+snapshot=data/snapshots/twse-1101-20261223
+python -m trading.replay --bars "$snapshot/bars.csv" --calendar "$snapshot/sessions.csv" --as-of 2026-12-24T05:58:03Z --instrument TWSE:1101
+```
+
+The session date was independently cross-checked against FTSE Russell’s December index notice and the regular Taipei trading hours. The one-session run verifies ingestion and valuation. Model accuracy requires a sequence of timely observations with subsequent outcomes. [FTSE Russell session notice](https://research.ftserussell.com/products/index-notices/home/getnotice/?id=2622803) · [TWSE market hours](https://exchanges.com/stocks/taiwan-stock-exchange)
+
+Price data © Taiwan Stock Exchange, distributed under Taiwan’s Open Government Data License v1.0. The CSV converts the source date to ISO format and selects the opening and closing price. [Official dataset](https://data.gov.tw/en/datasets/11549) · [License](https://data.gov.tw/license)

@@ -1,0 +1,9 @@
+{
+  "url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
+  "date": "Thu, 24 Dec 2026 05:58:03 GMT",
+  "last_modified": "Wed, 23 Dec 2026 21:20:45 GMT",
+  "etag": "\"6b2c3b2d-4f372\"",
+  "raw_response_sha256": "cbffaf33a175074ad643a7baa92477e20933197fee57c63a4fb93fe75eabd25f",
+  "currency": "TWD",
+  "license": "Taiwan Open Government Data License 1.0"
+}

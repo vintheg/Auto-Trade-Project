@@ -1,3 +1,4 @@
+import argparse
 import csv
 import hashlib
 import io
@@ -9,6 +10,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from research.model import predict
+from trading.historical import validate
 from trading.policy import target_units
 from trading.paper import execute
 
@@ -18,10 +20,11 @@ REPORT = ROOT / "runs/latest.json"
 
 
 def replay(raw):
-    cash = peak = Decimal(1000)
-    held = pending = 0
-    previous = last_day = None
-    rows = []
+    return simulate(legacy_bars(raw), raw)
+
+
+def legacy_bars(raw):
+    last_day = None
     for bar in csv.DictReader(io.StringIO(raw.decode())):
         day = date.fromisoformat(bar["date"])
         opening, closing = map(Decimal, (bar["open"], bar["close"]))
@@ -29,16 +32,26 @@ def replay(raw):
             raise ValueError("Duplicate or unordered session")
         if any(not p.is_finite() or p <= 0 for p in (opening, closing)):
             raise ValueError("Invalid price")
+        yield day, opening, closing, None
+        last_day = day
+
+
+def simulate(bars, raw):
+    cash = peak = Decimal(1000)
+    held = pending = 0
+    previous = None
+    rows = []
+    for day, opening, closing, available in bars:
         cash, held, delta, cost, status = execute(cash, held, pending, opening)
         equity = cash + held * closing
         peak = max(peak, equity)
         score = predict(previous, closing)
         pending = target_units(score)
-        rows.append(dict(date=str(day), open=float(opening), close=float(closing),
+        rows.append(dict(date=str(day), available_at=available, open=float(opening), close=float(closing),
                          score=float(score), next_target=pending, units=held, quantity=delta,
                          status=status, cost=float(cost), cash=float(cash), equity=float(equity),
                          drawdown_pct=float(100 * (peak - equity) / peak)))
-        previous, last_day = closing, day
+        previous = closing
     if not rows:
         raise ValueError("Empty dataset")
     return dict(mode="Synthetic daily replay", model="direction-v1", initial_cash=1000,
@@ -46,7 +59,23 @@ def replay(raw):
 
 
 def main():
-    report = replay(SOURCE.read_bytes())
+    parser = argparse.ArgumentParser(description="Replay one daily instrument.")
+    parser.add_argument("--bars", type=Path)
+    parser.add_argument("--calendar", type=Path)
+    parser.add_argument("--as-of")
+    parser.add_argument("--instrument")
+    args = parser.parse_args()
+    settings = (args.bars, args.calendar, args.as_of, args.instrument)
+    if any(settings) and not all(settings):
+        parser.error("Supply --bars, --calendar, --as-of and --instrument together")
+    if args.bars:
+        raw = args.bars.read_bytes()
+        bars, calendar_hash = validate(raw, args.calendar.read_bytes(), args.as_of)
+        report = simulate(bars, raw)
+        report.update(mode="Historical CSV replay", instrument=args.instrument,
+                      as_of=args.as_of, calendar_sha256=calendar_hash)
+    else:
+        report = replay(SOURCE.read_bytes())
     REPORT.parent.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", dir=REPORT.parent, delete=False) as output:
         json.dump(report, output, indent=2)

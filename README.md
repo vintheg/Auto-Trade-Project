@@ -65,3 +65,15 @@ flowchart TD
 | Week 6 onward | Prospective paper observation | Review after the predefined observation window and sample target are met |
 
 The dates are planning estimates. Evidence and sample size determine when a stage is complete.
+
+## Historical daily adapter
+
+Use a single-instrument CSV and an independently sourced schedule covering the entire intended window. The included demonstration is synthetic.
+
+```sh
+python -m trading.replay --bars data/samples/historical.csv --calendar data/samples/sessions.csv --as-of 2025-01-14T22:00:00Z --instrument DEMO
+```
+
+Bars contain date, open, close and available_at (when that version of the completed bar became observable). The schedule contains date, open_at and close_at. Use ISO session dates, explicit timezone offsets, positive prices and one row per session. Closed days have no schedule entry. A missing scheduled bar fails the import. The adapter checks availability against the close, the snapshot cutoff and the following session open before simulating. The report records both file hashes. Preserve the original files for reproduction. Use consistent raw prices and restrict initial research to windows without splits or dividends until corporate actions are implemented.
+
+The single Streamlit dashboard groups research under MAT, pipeline automation under BOT, account and operational results under OPS, and integration checks and forecast performance under INT. The project roadmap is available before the first run.

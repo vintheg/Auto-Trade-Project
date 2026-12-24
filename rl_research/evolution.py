@@ -37,6 +37,32 @@ def signals(bot,bars):
     return importlib.import_module(module).signals(bars)
 
 
+class EpisodeDecisionEnv(gym.Env):
+    """Build signals from exactly the observations available in evaluator windows."""
+
+    def __init__(self, bars, bot, costs, starts, ends):
+        self.bars = bars
+        self.bot = bot
+        self.costs = costs
+        self.intervals = list(zip(starts, ends, strict=True))
+        self.episode = self._episode(0)
+        self.action_space = self.episode.action_space
+        self.observation_space = self.episode.observation_space
+
+    def _episode(self, index):
+        start, end = self.intervals[index]
+        block = self.bars.iloc[start:end+1]
+        return DecisionEnv(block, signals(self.bot, block), self.costs, [0], [len(block)-1])
+
+    def reset(self, *, seed=None, options=None):
+        super().reset(seed=seed)
+        self.episode = self._episode(self.np_random.integers(len(self.intervals)))
+        return self.episode.reset(seed=seed, options=options)
+
+    def step(self, action):
+        return self.episode.step(action)
+
+
 def ranking(frame):
     grouped = frame[frame.seed!=0].groupby(["bot","factor","window"]).net.median()
     scores = grouped.groupby(["bot","factor"]).median().unstack()
@@ -86,11 +112,16 @@ def run(base,history,round_number):
     cfg=dict(history=str(history.resolve()),manifest=digest(history/"manifest.json"),steps=STEPS,
              bots=bots,seeds=SEEDS,decision_minutes=65,gamma=1.,reward_points_per_log_return=POINTS,
              costs=asdict(costs),parents=survivors,round=round_number)
+    cfg["feature_history"] = "episode-local-v1"
     root.mkdir(parents=True,exist_ok=True)
     if (root/"survivors.json").exists():
         raise ValueError("Round already finalized")
-    if (root/"config.json").exists() and json.loads((root/"config.json").read_text())!=cfg:
-        raise ValueError("Run configuration changed")
+    if (root/"config.json").exists():
+        saved = json.loads((root/"config.json").read_text())
+        if "feature_history" not in saved:
+            del cfg["feature_history"]  # Resume pre-review runs with their original feature history.
+        if saved != cfg:
+            raise ValueError("Run configuration changed")
     dump(root/"config.json",cfg)
     torch.set_num_threads(1)
     try:
@@ -116,7 +147,10 @@ def run(base,history,round_number):
                     continue
                 folder.mkdir(exist_ok=True)
                 record(root,phase="train",bot=bot,seed=seed,status="started")
-                env=DecisionEnv(bars,inputs,costs,starts,ends)
+                if cfg.get("feature_history") == "episode-local-v1":
+                    env=EpisodeDecisionEnv(bars,bot,costs,starts,ends)
+                else:
+                    env=DecisionEnv(bars,inputs,costs,starts,ends)
                 env=Monitor(gym.wrappers.TransformReward(env,lambda r:float(r*POINTS)),str(folder/"episodes"))
                 model=DQN("MlpPolicy",env,seed=seed,device="cpu",gamma=1.0,buffer_size=8192,
                           learning_starts=256,batch_size=64,train_freq=4,gradient_steps=1,

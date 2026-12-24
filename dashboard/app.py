@@ -22,7 +22,10 @@ study=st.sidebar.selectbox("Study",order,format_func=lambda s:names.get(s,s))
 folder=studies[study]
 meta=json.loads((folder/"study.json").read_text())
 config=meta["config"]
-page=st.sidebar.radio("Workspace",["Research overview","Historical replay","OPS · Daily P&L","Training","Data & protocol"])
+pages=["Research overview","Historical replay","OPS · Daily P&L","Training","Data & protocol"]
+if (folder/"gate-review.csv").exists():
+    pages.append("Strategy review")
+page=st.sidebar.radio("Workspace",pages)
 split=st.sidebar.selectbox("Evaluation partition",[s for s in ("validation","test") if (folder/f"{s}.csv").exists()])
 factor=st.sidebar.radio("Slippage multiplier",[1,2],format_func=lambda v:f"{v}×",horizontal=True)
 df=pd.read_csv(folder/f"{split}.csv")
@@ -31,7 +34,13 @@ st.sidebar.caption(f"Alpaca {meta['feed'].upper()} · 5-minute regular-session b
 st.title("Alpaca Research Desk")
 st.caption(f"{names[study]}  /  {split.capitalize()}  /  {factor}× slippage")
 
-if page=="Historical replay":
+if page=="Strategy review":
+    st.markdown((HERE.parent/"docs/STRATEGY_REVIEW.md").read_text())
+    controls=pd.read_csv(folder/"gate-review.csv")
+    st.subheader("Validation controls by window")
+    st.caption("The slippage selector applies to this table. The review above reports the original study at standard costs.")
+    st.dataframe(controls[controls.factor==factor],hide_index=True)
+elif page=="Historical replay":
     historical(folder,split,subset,meta,factor)
 elif page.startswith("OPS"):
     operations(folder,split,subset,factor)
@@ -71,7 +80,7 @@ else:
     baseline=windows[list(BASE)].median().idxmax()
     finalists=meta["selection"]["finalists"]
     cols=st.columns(4)
-    for c,k,v in zip(cols,["RL strategies","Independent windows","Seeds per training strategy","Validation finalists"],
+    for c,k,v in zip(cols,["RL strategies","Non-overlapping windows","Seeds per training strategy","Validation finalists"],
                      [len(config["bots"]),len(windows),len(config["seeds"]),len(finalists)]):
         c.metric(k,v)
     if "roster" in meta:

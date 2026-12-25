@@ -1,0 +1,60 @@
+services:
+  db:
+    image: timescale/timescaledb:2.17.2-pg16
+    environment:
+      POSTGRES_USER: research
+      POSTGRES_DB: research
+      POSTGRES_PASSWORD: ${RESEARCH_DB_PASSWORD:?set RESEARCH_DB_PASSWORD}
+    volumes:
+      - research_db:/var/lib/postgresql/data
+      - ./stack/sql/001-foundation.sql:/docker-entrypoint-initdb.d/999-research.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U research -d research -c 'select 1 from equity_marks limit 0' >/dev/null"]
+      interval: 4s
+      timeout: 3s
+      retries: 30
+  foundation:
+    build:
+      context: .
+      dockerfile: stack/Dockerfile
+      target: foundation
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: research
+      PGUSER: research
+      PGPASSWORD: ${RESEARCH_DB_PASSWORD}
+    volumes:
+      - ./artifacts:/work/artifacts
+  trainer:
+    profiles: [study]
+    build:
+      context: .
+      dockerfile: stack/Dockerfile
+      target: training
+    environment:
+      PGHOST: db
+      PGDATABASE: research
+      PGUSER: research
+      PGPASSWORD: ${RESEARCH_DB_PASSWORD}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      APCA_API_KEY_ID:
+      APCA_API_SECRET_KEY:
+    volumes:
+      - ./artifacts:/work/artifacts
+    depends_on:
+      db:
+        condition: service_healthy
+      mlflow:
+        condition: service_started
+  mlflow:
+    profiles: [study]
+    image: ghcr.io/mlflow/mlflow:v2.19.0
+    command: mlflow server --host 0.0.0.0 --backend-store-uri sqlite:////store/registry.db --artifacts-destination /store/artifacts
+    volumes: [mlflow_data:/store]
+    ports: ["127.0.0.1:5000:5000"]
+volumes:
+  research_db:
+  mlflow_data:

@@ -1,0 +1,23 @@
+{
+  "version": "research-v2",
+  "starting_cash_usd": 10000,
+  "symbols": ["SPY", "QQQ", "IWM", "AAPL", "MSFT"],
+  "feed": "iex",
+  "adjustment": "split",
+  "train": ["2022-01-03", "2024-05-23"],
+  "validation": ["2024-05-24", "2025-03-14"],
+  "development_checksums": {
+    "train": "45ec8ff61c197f50c761a6ce16d4b7e90a4b1eb80cdd03aa3d924505664a0478",
+    "validation": "6a0dce6b22fdbf4ec6e48c4193dbbe1df86ea0ff7f85d3203fbebedc84f7f24f"
+  },
+  "locked_test": ["2026-07-01", "2026-11-30"],
+  "seeds": [11, 29, 47],
+  "episode_sessions": 10,
+  "train_steps": 32000,
+  "gamma": 1.0,
+  "min_validation_round_trips_per_seed": 500,
+  "drawdown_penalty": 10,
+  "spread_bps": 2,
+  "slippage_bps": 1,
+  "fee_bps": 1
+}

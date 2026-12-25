@@ -6,8 +6,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 import exchange_calendars as xc
 import pandas as pd
@@ -60,27 +58,24 @@ def download(start,end,feed,root,export=None):
 
 
 def fetch(cal,days,feed):
-    headers = {}
-    for name in ("APCA_API_KEY_ID", "APCA_API_SECRET_KEY"):
-        value = os.environ.get(name, "").strip()
-        if not value or not value.isascii() or any(c.isspace() for c in value):
-            raise ValueError(f"Missing or malformed {name}. Retry with --prompt-keys.")
-        headers[name.replace("_", "-")] = value
-    if len(set(headers.values())) != 2:
-        raise ValueError("The Key and Secret entries are identical. Copy each field separately.")
-    records = []
-    params = dict(symbols=",".join(SYMBOLS),timeframe="5Min",feed=feed,adjustment="split",
-                  start=cal.session_open(days[0]).isoformat(),end=cal.session_close(days[-1]).isoformat(),limit=10000)
-    while True:
-        req = Request("https://data.alpaca.markets/v2/stocks/bars?"+urlencode(params),headers=headers)
-        with urlopen(req,timeout=60) as response:
-            page = json.load(response)
-        for symbol,items in page["bars"].items():
-            records.extend(dict(symbol=symbol,**item) for item in items)
-        if not page.get("next_page_token"):
-            break
-        params["page_token"] = page["next_page_token"]
-    return pd.DataFrame(records)
+    from alpaca.data.enums import Adjustment, DataFeed
+    from alpaca.data.historical import StockHistoricalDataClient
+    from alpaca.data.requests import StockBarsRequest
+    from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
+
+    key = os.environ.get("APCA_API_KEY_ID")
+    secret = os.environ.get("APCA_API_SECRET_KEY")
+    if not key or not secret:
+        raise ValueError("Set APCA_API_KEY_ID and APCA_API_SECRET_KEY for stock history")
+    request = StockBarsRequest(
+        symbol_or_symbols=list(SYMBOLS),
+        timeframe=TimeFrame(5, TimeFrameUnit.Minute),
+        feed=DataFeed(feed), adjustment=Adjustment.SPLIT,
+        start=cal.session_open(days[0]), end=cal.session_close(days[-1]),
+    )
+    client = StockHistoricalDataClient(key, secret)
+    bars = client.get_stock_bars(request).df.reset_index()
+    return bars.rename(columns={"timestamp": "t"})
 
 
 def load(root,split):
